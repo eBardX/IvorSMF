@@ -4,7 +4,7 @@ public import IvorMIDI
 public import XestiTools
 
 /// A MIDI tempo value, in microseconds per quarter note (1–16,777,215).
-public struct SMFTempo: UIntRepresentable {
+public struct SMFTempo {
 
     // MARK: Public Initializers
 
@@ -84,4 +84,9 @@ extension SMFTempo: MIDIBytesConvertible {
 
         return [byte0Value, byte1Value, byte2Value]
     }
+}
+
+// MARK: - UIntRepresentable
+
+extension SMFTempo: UIntRepresentable {
 }

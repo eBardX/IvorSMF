@@ -4,20 +4,19 @@ public import Foundation
 public import IvorMIDI
 public import XestiTools
 
-/// A text string stored in an SMF file, whose characters are encodable
-/// as single bytes.
+/// A text string stored in an SMF file as one byte per character.
 ///
 /// Text is decoded and encoded with the Windows-1252 (“ANSI”) character set,
 /// which RP-026 makes the default for Lyric/Display meta-events. Every byte
 /// value maps to exactly one character, so any text payload survives a
 /// round trip unchanged. A lyric written in another character set, such as
 /// Shift-JIS or UTF-16, can be read with ``decodedString(using:)``.
-public struct SMFText: StringRepresentable {
+public struct SMFText {
 
     // MARK: Public Initializers
 
-    /// Creates an `SMFText` instance with the provided string value, or
-    /// `nil` if the string is not valid for SMF storage.
+    /// Creates an `SMFText` instance with the provided string value. Never
+    /// `nil`, because ``isValid(_:)`` accepts every string.
     ///
     /// - Parameter stringValue:    The text string.
     public init?(stringValue: String) {
@@ -65,8 +64,9 @@ extension SMFText {
     ///
     /// - Parameter encoding:   The string encoding of the bytes.
     ///
-    /// - Returns:  The decoded string, or `nil` if the bytes are not valid in
-    ///             the provided encoding.
+    /// - Returns:  The decoded string, or `nil` if this text cannot be encoded
+    ///             as SMF bytes or the bytes are not valid in the provided
+    ///             encoding.
     public func decodedString(using encoding: String.Encoding) -> String? {
         guard let bytes = bytesValue
         else { return nil }
@@ -76,6 +76,9 @@ extension SMFText {
     }
 
     // MARK: Private Type Properties
+
+    private static let cp1252Bytes: [UInt32: UInt8] =
+        Dictionary(uniqueKeysWithValues: cp1252Scalars.enumerated().map { ($1, UInt8(0x80 + $0)) })
 
     // The Windows-1252 characters for bytes 0x80–0x9F, as defined by the WHATWG
     // Encoding Standard. Bytes 0x81, 0x8D, 0x8F, 0x90, and 0x9D are unassigned
@@ -114,9 +117,6 @@ extension SMFText {
                                                   0x017e,
                                                   0x0178]
 
-    private static let cp1252Bytes: [UInt32: UInt8] =
-        Dictionary(uniqueKeysWithValues: cp1252Scalars.enumerated().map { ($1, UInt8(0x80 + $0)) })
-
     // MARK: Private Type Methods
 
     private static func _decode(_ byte: UInt8) -> Unicode.Scalar {
@@ -146,8 +146,8 @@ extension SMFText: MIDIBytesConvertible {
 
     // MARK: Public Initializers
 
-    /// Creates an `SMFText` instance from its SMF encoding, or `nil` if the
-    /// bytes do not encode a valid text string.
+    /// Creates an `SMFText` instance from its SMF encoding. Never `nil`,
+    /// because every byte value maps to a character.
     ///
     /// - Parameter bytesValue: The bytes of the text, one byte per character,
     ///                         in the Windows-1252 character set.
@@ -176,4 +176,9 @@ extension SMFText: MIDIBytesConvertible {
 
         return bytes
     }
+}
+
+// MARK: - StringRepresentable
+
+extension SMFText: StringRepresentable {
 }

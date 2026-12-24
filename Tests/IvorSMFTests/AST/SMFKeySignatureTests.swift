@@ -10,6 +10,19 @@ struct SMFKeySignatureTests {
 
 extension SMFKeySignatureTests {
     @Test
+    func hashable() {
+        let set: Set<SMFKeySignature> = [.cMajor, .cMajor, .aMinor]
+
+        #expect(set.count == 2)
+    }
+
+    @Test
+    func inequality() {
+        // Relative keys share a signature, but differ in mode.
+        #expect(SMFKeySignature.cMajor != .aMinor)
+    }
+
+    @Test
     func init_bytesValue_invalid() {
         #expect(SMFKeySignature(bytesValue: []) == nil)
         #expect(SMFKeySignature(bytesValue: [0x00]) == nil)

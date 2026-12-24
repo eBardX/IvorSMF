@@ -51,12 +51,12 @@ extension SMFTrack {
             case let .meta(_, .midiChannelPrefix(channel)):
                 return channel
 
-            case .midi:
-                return nil
-
             case .meta,
                  .sysEx:
                 continue
+
+            case .midi:
+                return nil
             }
         }
 

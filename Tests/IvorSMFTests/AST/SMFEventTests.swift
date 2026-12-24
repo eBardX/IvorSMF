@@ -103,6 +103,21 @@ extension SMFEventTests {
     }
 
     @Test
+    func isTransmittable() throws {
+        let noteOn = try #require(MIDIChannelMessage(statusByte: 0x90,
+                                                     dataBytes: [0x3c, 0x64]))
+
+        #expect(!SMFEvent.meta(.zero, .endOfTrack).isTransmittable)
+        #expect(SMFEvent.midi(.zero, noteOn).isTransmittable)
+        #expect(SMFEvent.sysEx(.zero, .escape([0xf8])).isTransmittable)
+    }
+
+    @Test
+    func midiEvents_noMessages() {
+        #expect(SMFEvent.midiEvents(for: [], at: .zero).isEmpty)
+    }
+
+    @Test
     func midiEvents_registeredParameterChange_keepsOrderThroughTrack() {
         let t96 = SMFEventTime(uintValue: 96)!                      // swiftlint:disable:this force_unwrapping
         let channel = MIDIChannel(uintValue: 1)!                    // swiftlint:disable:this force_unwrapping

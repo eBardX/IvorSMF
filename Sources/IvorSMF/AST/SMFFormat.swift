@@ -4,7 +4,7 @@ public import IvorMIDI
 public import XestiTools
 
 /// An SMF file format identifier (0–2).
-public struct SMFFormat: UIntRepresentable {
+public struct SMFFormat {
 
     // MARK: Public Initializers
 
@@ -85,4 +85,9 @@ extension SMFFormat: MIDIBytesConvertible {
 
         return [byte0Value, byte1Value]
     }
+}
+
+// MARK: - UIntRepresentable
+
+extension SMFFormat: UIntRepresentable {
 }

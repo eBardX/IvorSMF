@@ -26,11 +26,6 @@ extension SMFTempoTests {
     }
 
     @Test
-    func default_is120BPM() {
-        #expect(SMFTempo.default.uintValue == 500_000)
-    }
-
-    @Test
     func codable() throws {
         let original = SMFTempo(uintValue: 500_000)!                // swiftlint:disable:this force_unwrapping
         let data = try JSONEncoder().encode(original)
@@ -68,6 +63,11 @@ extension SMFTempoTests {
         #expect(low < high)
         #expect(!(high < low))
         #expect(!(low < low2))
+    }
+
+    @Test
+    func default_is120BPM() {
+        #expect(SMFTempo.default.uintValue == 500_000)
     }
 
     @Test

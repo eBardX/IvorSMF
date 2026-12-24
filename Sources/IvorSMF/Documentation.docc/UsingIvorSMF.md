@@ -70,6 +70,8 @@ reports each repair as an ``SMFParser/Diagnostic``:
 - ``SMFParser/Diagnostic/truncatedEventSkipped`` — a track chunk ended partway
   through an event, so the incomplete event was skipped and the track ended
   there.
+- ``SMFParser/Diagnostic/unrecognizedChunkSkipped(_:)`` — a chunk’s type was
+  neither `MThd` nor `MTrk`, so the chunk was skipped.
 - ``SMFParser/Diagnostic/unknownFormatReadAsFormat1(_:)`` — the header declared
   a format other than 0, 1, or 2, so the tracks were read as format 1, as RP-001
   allows.
@@ -94,7 +96,7 @@ packet while a multi-packet message is still open (that is, after a packet that
 does not end with 0xF7), and as an ``SMFSysExMessage/escape(_:)`` otherwise.
 Deviations the model itself can represent — including a track with no terminal
 End-of-Track event, or a format 0 file with more than one track — are left
-intact by the parser, merely flagged with a diagnostic; they become an
+intact by the parser, with no diagnostic; they become an
 ``SMFNormalizer/Change`` and, if still present, an ``SMFValidator/Issue``
 further down the pipeline, not a parse-time concern.
 
@@ -128,7 +130,7 @@ Canonical form requires several things:
    normalizer brings every track into this form data-preservingly: it removes
    all End-of-Track events, then appends a single one at the latest tick of any
    event in the track, including the removed End-of-Track events (or tick zero
-   if the track is otherwise empty). An End-of-Track gives a track its exact
+   if the track has no events). An End-of-Track gives a track its exact
    length, so it is never moved earlier, and no musical event is ever dropped.
 2. A format 0 sequence must have exactly one track; a format 0 sequence with
    more than one track is reinterpreted as format 1, which has no such
@@ -223,6 +225,9 @@ a ``SMFValidator/Issue/trackIndex``:
   ``SMFValidator/Issue/deltaTimeTooLarge(trackIndex:)``, and
   ``SMFValidator/Issue/eventDataTooLarge(trackIndex:)`` — structural violations
   that would prevent ``SMFFormatter`` from encoding the sequence.
+- ``SMFValidator/Issue/unencodableSMPTEOffset(trackIndex:)`` — a SMPTE-offset
+  meta-event has a frame rate that a Standard MIDI File cannot encode. Choosing
+  another rate would change the offset, so this too is left to the caller.
 - ``SMFValidator/Issue/unencodableText(trackIndex:)`` — a meta-event’s text
   contains a character that cannot be encoded as single-byte SMF text. This is a
   judgment call (for instance, whether to drop the offending characters or the
@@ -238,9 +243,8 @@ let data = try SMFFormatter().format(validated)
 ```
 
 If the sequence has not been validated, `format(_:)` throws
-``SMFFormatter/Error/notValidated``. Because the model is validated first,
-formatting itself only fails on structurally unencodable content (a value out of
-range for its wire representation).
+``SMFFormatter/Error/notValidated``. That is its only failure mode, because a
+validated sequence can always be encoded.
 
 The formatter emits a canonical wire form — maximal running status and minimal
 variable-length quantities, with system exclusive packets written as given — so
@@ -269,7 +273,8 @@ Some payloads come from companion packages. A `.midi` event carries a
 IvorSMF to construct or inspect these values. A Standard MIDI File can encode
 only four of IvorSMPTE’s frame rates — `.fps24`, `.fps25`, `.fps2997Drop`,
 and `.fps30` — so ``SMFTimeCode`` rejects any other rate, and a
-SMPTE offset at any other rate cannot be formatted. Call
+SMPTE offset at any other rate is reported by ``SMFValidator`` as
+``SMFValidator/Issue/unencodableSMPTEOffset(trackIndex:)``. Call
 ``SMFTimeCode/supports(_:)`` to check a frame rate before using it in either
 place.
 

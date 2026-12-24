@@ -21,12 +21,6 @@ extension SMFParser {
         /// An event time value that exceeds the valid range.
         case invalidEventTime(UInt)
 
-        /// A meta-event with an unrecognized type byte or invalid data bytes.
-        case invalidMetaMessage(UInt8, UInt8, [UInt8])
-
-        /// A system exclusive message with invalid data bytes.
-        case invalidSysExMessage(UInt8, [UInt8])
-
         /// The required SMF header chunk was not found.
         case missingHeaderChunk
 
@@ -69,12 +63,6 @@ extension SMFParser.Error: EnhancedError {
 
         case let .invalidEventTime(eventTime):
             "Invalid SMF event time: \(eventTime)"
-
-        case let .invalidMetaMessage(status, type, data):
-            "Invalid SMF meta-event message, status: \(status.hex), type: \(type.hex), data: \(data.hex)"
-
-        case let .invalidSysExMessage(status, data):
-            "Invalid SMF sysex message, status: \(status.hex), data: \(data.hex)"
 
         case .missingHeaderChunk:
             "Missing required SMF header chunk"

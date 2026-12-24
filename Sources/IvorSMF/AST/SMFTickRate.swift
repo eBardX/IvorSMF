@@ -5,7 +5,7 @@ public import XestiTools
 
 /// The number of MIDI ticks per quarter note for metrical time division
 /// (1–32,767).
-public struct SMFTickRate: UIntRepresentable {
+public struct SMFTickRate {
 
     // MARK: Public Initializers
 
@@ -79,4 +79,9 @@ extension SMFTickRate: MIDIBytesConvertible {
 
         return [byte0Value, byte1Value]
     }
+}
+
+// MARK: - UIntRepresentable
+
+extension SMFTickRate: UIntRepresentable {
 }

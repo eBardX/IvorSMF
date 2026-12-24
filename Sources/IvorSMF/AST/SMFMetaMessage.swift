@@ -78,7 +78,8 @@ public enum SMFMetaMessage {
     /// A time signature.
     case timeSignature(SMFTimeSignature)
 
-    /// An unrecognized meta-event, preserving its type byte and raw data bytes.
+    /// An unrecognized meta-event, or one whose data bytes are not valid for
+    /// its type, preserving its type byte and raw data bytes.
     case unknown(UInt8, [UInt8])
 
     // MARK: Internal Initializers

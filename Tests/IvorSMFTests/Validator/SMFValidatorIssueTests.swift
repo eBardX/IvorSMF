@@ -81,6 +81,14 @@ extension SMFValidatorIssueTests {
     }
 
     @Test
+    func message_unencodableSMPTEOffset() {
+        let issue = SMFValidator.Issue.unencodableSMPTEOffset(trackIndex: 7)
+
+        #expect(issue.message.contains("7"))
+        #expect(issue.trackIndex == 7)
+    }
+
+    @Test
     func message_unencodableText() {
         let issue = SMFValidator.Issue.unencodableText(trackIndex: 9)
 

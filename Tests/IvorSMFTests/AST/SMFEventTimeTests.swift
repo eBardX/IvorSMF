@@ -1,8 +1,10 @@
 // © 2026 John Gary Pusey (see LICENSE.md)
 
+import Foundation
 @testable import IvorSMF
 import IvorSMPTE
 import Testing
+import XestiTools
 
 struct SMFEventTimeTests {
 }
@@ -16,6 +18,80 @@ extension SMFEventTimeTests {
         let tickRate = SMFTickRate(uintValue: 480)!                     // swiftlint:disable:this force_unwrapping
 
         #expect(eventTime.beatTime(tickRate) == 2.0)
+    }
+
+    @Test
+    func codable() throws {
+        let original: SMFEventTime = 480
+        let data = try JSONEncoder().encode(original)
+        let decoded = try JSONDecoder().decode(SMFEventTime.self,
+                                               from: data)
+
+        #expect(decoded == original)
+    }
+
+    @Test
+    func codable_decodeFromRawValue() throws {
+        let data = Data("480".utf8)
+        let decoded = try JSONDecoder().decode(SMFEventTime.self,
+                                               from: data)
+
+        #expect(decoded.uintValue == 480)
+    }
+
+    @Test
+    func codable_decodeInvalidValueThrows() {
+        let data = Data("2147483648".utf8)
+
+        #expect(throws: DecodingError.self) {
+            try JSONDecoder().decode(SMFEventTime.self,
+                                     from: data)
+        }
+    }
+
+    @Test
+    func comparable() {
+        let low: SMFEventTime = 96
+        let low2: SMFEventTime = 96
+        let high: SMFEventTime = 480
+
+        #expect(low < high)
+        #expect(!(high < low))
+        #expect(!(low < low2))
+    }
+
+    @Test
+    func description() {
+        let value: SMFEventTime = 480
+
+        #expect(value.description == "480")
+    }
+
+    @Test
+    func equality() {
+        let value1 = SMFEventTime(uintValue: 480)
+        let value2 = SMFEventTime(uintValue: 480)
+
+        #expect(value1 == value2)
+    }
+
+    @Test
+    func hashable() {
+        let set: Set<SMFEventTime> = [96, 96, 480]
+
+        #expect(set.count == 2)
+    }
+
+    @Test
+    func inequality() {
+        #expect(SMFEventTime(uintValue: 96) != SMFEventTime(uintValue: 480))
+    }
+
+    @Test
+    func init_integerLiteral() {
+        let value: SMFEventTime = 480
+
+        #expect(value.uintValue == 480)
     }
 
     @Test

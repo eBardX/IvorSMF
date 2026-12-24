@@ -69,10 +69,26 @@ extension SMFTextTests {
     }
 
     @Test
+    func decodedString_invalidForEncoding_returnsNil() {
+        let text = SMFText(bytesValue: [0xff])
+
+        #expect(text != nil)
+        #expect(text?.decodedString(using: .utf8) == nil)
+    }
+
+    @Test
     func decodedString_shiftJIS() {
         let text = SMFText(bytesValue: [0x82, 0xa0])                // “あ” in Shift-JIS
 
         #expect(text?.decodedString(using: .shiftJIS) == "あ")
+    }
+
+    @Test
+    func decodedString_unencodableText_returnsNil() {
+        let text = SMFText(stringValue: "\u{1F3B5}")
+
+        #expect(text != nil)
+        #expect(text?.decodedString(using: .utf8) == nil)
     }
 
     @Test
@@ -157,6 +173,13 @@ extension SMFTextTests {
 
         #expect(text != nil)
         #expect(text?.stringValue.isEmpty == true)
+    }
+
+    @Test
+    func isValid() {
+        #expect(SMFText.isValid(""))
+        #expect(SMFText.isValid("Hello"))
+        #expect(SMFText.isValid("\u{1F3B5}"))
     }
 
     @Test

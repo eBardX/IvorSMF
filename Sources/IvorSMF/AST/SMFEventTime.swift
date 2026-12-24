@@ -5,7 +5,7 @@ public import XestiTools
 
 /// The absolute time of an SMF event, measured in ticks from the beginning of
 /// the track.
-public struct SMFEventTime: UIntRepresentable {
+public struct SMFEventTime {
 
     // MARK: Public Initializers
 
@@ -78,4 +78,9 @@ extension SMFEventTime {
                          frameCount: frames % frameRate.framesPerDay,
                          subframe: subframe).require()
     }
+}
+
+// MARK: - UIntRepresentable
+
+extension SMFEventTime: UIntRepresentable {
 }

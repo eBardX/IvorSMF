@@ -44,6 +44,10 @@ extension SMFParser {
         /// read as format 1 (RP-001 p.5).
         case unknownFormatReadAsFormat1(UInt)
 
+        /// A chunk’s type was neither `MThd` nor `MTrk`, so the chunk was
+        /// skipped. RP-001 (p.3) allows such chunks, and says to ignore them.
+        case unrecognizedChunkSkipped(SMFChunkType)
+
         /// A variable-length quantity exceeded the 0x0fffffff maximum defined by
         /// RP-001 (p.2) and was clamped to that maximum.
         case variableLengthQuantityClamped
@@ -87,6 +91,9 @@ extension SMFParser.Diagnostic {
 
         case let .unknownFormatReadAsFormat1(format):
             "Unknown format \(format); tracks read as format 1"
+
+        case let .unrecognizedChunkSkipped(chunkType):
+            "Unrecognized chunk ‘\(chunkType.stringValue)’ skipped"
 
         case .variableLengthQuantityClamped:
             "Variable-length quantity exceeds 0x0fffffff; clamped to maximum"

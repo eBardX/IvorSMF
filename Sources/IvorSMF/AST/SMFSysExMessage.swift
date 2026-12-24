@@ -26,6 +26,26 @@ public enum SMFSysExMessage {
     /// carrying the bytes to be transmitted after 0xF0.
     case systemExclusive([UInt8])
 
+    // MARK: Public Initializers
+
+    /// Creates a new `SMFSysExMessage` instance that carries the provided MIDI
+    /// system message.
+    ///
+    /// A system exclusive message, such as one built by an IvorMIDI universal
+    /// system exclusive builder, becomes a single complete
+    /// ``systemExclusive(_:)`` packet. Any other system message — a system
+    /// common or system real-time message — becomes an ``escape(_:)``, which
+    /// RP-001 (p.6) provides for transmitting these messages.
+    ///
+    /// - Parameter message:    The MIDI system message.
+    public init(for message: MIDISystemMessage) {
+        if case let .systemExclusive(dataBytes) = message {
+            self = .systemExclusive(dataBytes)
+        } else {
+            self = .escape(message.bytesValue.require())
+        }
+    }
+
     // MARK: Internal Initializers
 
     internal init?(statusByte: UInt8,
@@ -47,26 +67,6 @@ public enum SMFSysExMessage {
 // MARK: -
 
 extension SMFSysExMessage {
-
-    // MARK: Public Initializers
-
-    /// Creates a new `SMFSysExMessage` instance that carries the provided MIDI
-    /// system message.
-    ///
-    /// A system exclusive message, such as one built by an IvorMIDI universal
-    /// system exclusive builder, becomes a single complete
-    /// ``systemExclusive(_:)`` packet. Any other system message — a system
-    /// common or system real-time message — becomes an ``escape(_:)``, which
-    /// RP-001 (p.6) provides for transmitting these messages.
-    ///
-    /// - Parameter message:    The MIDI system message.
-    public init(for message: MIDISystemMessage) {
-        if case let .systemExclusive(dataBytes) = message {
-            self = .systemExclusive(dataBytes)
-        } else {
-            self = .escape(message.bytesValue.require())
-        }
-    }
 
     // MARK: Public Instance Properties
 

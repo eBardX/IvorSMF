@@ -37,6 +37,10 @@ extension SMFValidator {
         /// escape.
         case orphanSysExContinuation(trackIndex: Int)
 
+        /// A SMPTE-offset meta-event in this track has a frame rate that a
+        /// Standard MIDI File cannot encode; see ``SMFTimeCode/supports(_:)``.
+        case unencodableSMPTEOffset(trackIndex: Int)
+
         /// A meta-event in this track carries text with one or more characters
         /// that cannot be encoded as single-byte SMF text.
         case unencodableText(trackIndex: Int)
@@ -78,6 +82,9 @@ extension SMFValidator.Issue {
         case let .orphanSysExContinuation(trackIndex):
             "Track \(trackIndex) has a sysex continuation packet with no message to continue"
 
+        case let .unencodableSMPTEOffset(trackIndex):
+            "Track \(trackIndex) has a SMPTE-offset meta-event whose frame rate cannot be encoded in a Standard MIDI File"
+
         case let .unencodableText(trackIndex):
             "Track \(trackIndex) has a meta-event whose text contains a character that cannot be encoded as single-byte SMF text"
 
@@ -96,6 +103,7 @@ extension SMFValidator.Issue {
              let .invalidMetaEventType(trackIndex),
              let .missingEndOfTrack(trackIndex),
              let .orphanSysExContinuation(trackIndex),
+             let .unencodableSMPTEOffset(trackIndex),
              let .unencodableText(trackIndex),
              let .unterminatedSysEx(trackIndex):
             trackIndex

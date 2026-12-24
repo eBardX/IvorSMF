@@ -46,20 +46,6 @@ extension SMFParserErrorTests {
     }
 
     @Test
-    func message_invalidMetaMessage() {
-        let error = SMFParser.Error.invalidMetaMessage(0xff, 0x00, [0x00])
-
-        #expect(!error.message.isEmpty)
-    }
-
-    @Test
-    func message_invalidSysExMessage() {
-        let error = SMFParser.Error.invalidSysExMessage(0xf0, [0x00])
-
-        #expect(!error.message.isEmpty)
-    }
-
-    @Test
     func message_missingHeaderChunk() {
         let error = SMFParser.Error.missingHeaderChunk
 

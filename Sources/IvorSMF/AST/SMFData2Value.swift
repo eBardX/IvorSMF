@@ -4,7 +4,7 @@ public import IvorMIDI
 public import XestiTools
 
 /// A 16-bit big-endian SMF data value (0–65,535).
-public struct SMFData2Value: UIntRepresentable {
+public struct SMFData2Value {
 
     // MARK: Public Initializers
 
@@ -74,4 +74,9 @@ extension SMFData2Value: MIDIBytesConvertible {
 
         return [byte0Value, byte1Value]
     }
+}
+
+// MARK: - UIntRepresentable
+
+extension SMFData2Value: UIntRepresentable {
 }

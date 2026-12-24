@@ -357,6 +357,21 @@ extension SMFNormalizerEditorTests {
     }
 
     @Test
+    func editSequence_unterminatedContinuationAtEndOfTrack_appendsF7() {
+        let track = SMFTrack(events: [.sysEx(.zero, .systemExclusive([0x43])),
+                                      .sysEx(.zero, .continuation([0x12])),
+                                      .meta(.zero, .endOfTrack)])
+        let sequence = makeSequence(tracks: [track])
+        var editor = SMFNormalizer.Editor(sequence: sequence)
+        let (normalized, changes) = editor.editSequence()
+
+        #expect(changes == [.terminatedSysEx(trackIndex: 0)])
+        #expect(normalized.tracks[0].events == [.sysEx(.zero, .systemExclusive([0x43])),
+                                                .sysEx(.zero, .continuation([0x12, 0xf7])),
+                                                .meta(.zero, .endOfTrack)])
+    }
+
+    @Test
     func editSequence_unterminatedSysExAtEndOfTrack_appendsF7() {
         let track = SMFTrack(events: [.sysEx(.zero, .systemExclusive([0x43, 0x12])),
                                       .meta(.zero, .endOfTrack)])

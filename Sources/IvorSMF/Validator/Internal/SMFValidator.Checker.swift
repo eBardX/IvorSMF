@@ -53,11 +53,14 @@ extension SMFValidator.Checker {
                 issues.append(.invalidMetaEventType(trackIndex: idx))
             }
 
-            if message.dataBytes == nil {
+            if let dataBytes = message.dataBytes {
+                if UInt(dataBytes.count) > Self.maxVarlen {
+                    issues.append(.eventDataTooLarge(trackIndex: idx))
+                }
+            } else if case .smpteOffset = message {
+                issues.append(.unencodableSMPTEOffset(trackIndex: idx))
+            } else {
                 issues.append(.unencodableText(trackIndex: idx))
-            } else if let dataBytes = message.dataBytes,
-                      UInt(dataBytes.count) > Self.maxVarlen {
-                issues.append(.eventDataTooLarge(trackIndex: idx))
             }
 
         case .midi:
@@ -82,6 +85,13 @@ extension SMFValidator.Checker {
 
         for event in track.events {
             switch event {
+            case .meta:
+                break
+
+            case .midi:
+                isUnterminated = isUnterminated || isOpen
+                isOpen = false
+
             case let .sysEx(_, message):
                 if message.isContinuation {
                     hasOrphan = hasOrphan || !isOpen
@@ -90,13 +100,6 @@ extension SMFValidator.Checker {
                 }
 
                 isOpen = message.isOpenEnded
-
-            case .midi:
-                isUnterminated = isUnterminated || isOpen
-                isOpen = false
-
-            case .meta:
-                break
             }
         }
 

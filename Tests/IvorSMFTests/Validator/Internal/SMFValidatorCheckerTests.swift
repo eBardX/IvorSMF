@@ -2,6 +2,7 @@
 
 import IvorMIDI
 @testable import IvorSMF
+import IvorSMPTE
 import Testing
 
 struct SMFValidatorCheckerTests {
@@ -44,6 +45,21 @@ extension SMFValidatorCheckerTests {
         var checker = SMFValidator.Checker(sequence: sequence)
 
         #expect(checker.checkSequence() == [.eventAfterEndOfTrack(trackIndex: 0)])
+    }
+
+    @Test
+    func checkSequence_eventDataTooLarge() {
+        // One byte more than a variable-length quantity can count; both events
+        // share the same storage.
+        let dataBytes = [UInt8](repeating: 0, count: 0x10000000)
+        let track = SMFTrack(events: [.meta(.zero, .unknown(0x60, dataBytes)),
+                                      .sysEx(.zero, .escape(dataBytes)),
+                                      .meta(.zero, .endOfTrack)])
+        let sequence = makeSequence(tracks: [track])
+        var checker = SMFValidator.Checker(sequence: sequence)
+
+        #expect(checker.checkSequence() == [.eventDataTooLarge(trackIndex: 0),
+                                            .eventDataTooLarge(trackIndex: 0)])
     }
 
     @Test
@@ -123,6 +139,38 @@ extension SMFValidatorCheckerTests {
         #expect(checker.checkSequence() == [.orphanSysExContinuation(trackIndex: 0)])
     }
 
+    @Test(arguments: [SMPTEFrameRate.fps24, .fps25, .fps2997Drop, .fps30])
+    func checkSequence_smpteOffset_supportedFrameRate_noIssues(frameRate: SMPTEFrameRate) throws {
+        let offset = try #require(SMPTETime(frameRate: frameRate,
+                                            hour: 1,
+                                            minute: 0,
+                                            second: 0,
+                                            frame: 0,
+                                            subframe: 0))
+        let track = SMFTrack(events: [.meta(.zero, .smpteOffset(offset)),
+                                      .meta(.zero, .endOfTrack)])
+        let sequence = makeSequence(tracks: [track])
+        var checker = SMFValidator.Checker(sequence: sequence)
+
+        #expect(checker.checkSequence().isEmpty)
+    }
+
+    @Test
+    func checkSequence_unencodableSMPTEOffset() throws {
+        let offset = try #require(SMPTETime(frameRate: .fps2997,
+                                            hour: 1,
+                                            minute: 0,
+                                            second: 0,
+                                            frame: 0,
+                                            subframe: 0))
+        let track = SMFTrack(events: [.meta(.zero, .smpteOffset(offset)),
+                                      .meta(.zero, .endOfTrack)])
+        let sequence = makeSequence(tracks: [track])
+        var checker = SMFValidator.Checker(sequence: sequence)
+
+        #expect(checker.checkSequence() == [.unencodableSMPTEOffset(trackIndex: 0)])
+    }
+
     @Test
     func checkSequence_unencodableText() {
         let t0 = SMFEventTime(uintValue: 0)!                        // swiftlint:disable:this force_unwrapping
@@ -151,6 +199,17 @@ extension SMFValidatorCheckerTests {
                                         dataBytes: [0x3c, 0x64])!   // swiftlint:disable:this force_unwrapping
         let track = SMFTrack(events: [.sysEx(.zero, .systemExclusive([0x43])),
                                       .midi(.zero, noteOn),
+                                      .meta(.zero, .endOfTrack)])
+        let sequence = makeSequence(tracks: [track])
+        var checker = SMFValidator.Checker(sequence: sequence)
+
+        #expect(checker.checkSequence() == [.unterminatedSysEx(trackIndex: 0)])
+    }
+
+    @Test
+    func checkSequence_unterminatedSysEx_beforeNewMessage() {
+        let track = SMFTrack(events: [.sysEx(.zero, .systemExclusive([0x43])),
+                                      .sysEx(.zero, .systemExclusive([0x44, 0xf7])),
                                       .meta(.zero, .endOfTrack)])
         let sequence = makeSequence(tracks: [track])
         var checker = SMFValidator.Checker(sequence: sequence)

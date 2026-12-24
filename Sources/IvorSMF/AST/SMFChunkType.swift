@@ -3,7 +3,7 @@
 public import XestiTools
 
 /// A four-character ASCII type identifier of an SMF chunk.
-public struct SMFChunkType: StringRepresentable {
+public struct SMFChunkType {
 
     // MARK: Public Initializers
 
@@ -49,4 +49,9 @@ extension SMFChunkType {
     public static func isValid(_ stringValue: String) -> Bool {
         stringValue.count == 4 && stringValue.allSatisfy { $0.isASCII }
     }
+}
+
+// MARK: - StringRepresentable
+
+extension SMFChunkType: StringRepresentable {
 }

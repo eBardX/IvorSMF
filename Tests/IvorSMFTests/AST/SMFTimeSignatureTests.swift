@@ -88,11 +88,6 @@ extension SMFTimeSignatureTests {
     }
 
     @Test
-    func init_invalid_thirtySecondsPerQuarter() {
-        #expect(SMFTimeSignature(numerator: 4, denominator: 2, clocksPerClick: 24, thirtySecondsPerQuarter: 0) == nil)
-    }
-
-    @Test
     func init_invalid_clocksPerClick() {
         #expect(SMFTimeSignature(numerator: 4, denominator: 2, clocksPerClick: 0, thirtySecondsPerQuarter: 8) == nil)
     }
@@ -105,6 +100,11 @@ extension SMFTimeSignatureTests {
     @Test
     func init_invalid_numerator() {
         #expect(SMFTimeSignature(numerator: 0, denominator: 2, clocksPerClick: 24, thirtySecondsPerQuarter: 8) == nil)
+    }
+
+    @Test
+    func init_invalid_thirtySecondsPerQuarter() {
+        #expect(SMFTimeSignature(numerator: 4, denominator: 2, clocksPerClick: 24, thirtySecondsPerQuarter: 0) == nil)
     }
 
     @Test

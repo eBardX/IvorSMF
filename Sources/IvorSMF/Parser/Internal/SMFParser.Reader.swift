@@ -14,7 +14,7 @@ extension SMFParser {
         internal init(data: Data) {
             self.chunkBytesLeft = 0
             self.chunkMode = false
-            self.currentIndex = 0
+            self.currentIndex = data.startIndex
             self.currentTime = 0
             self.data = data
             self.diagnostics = []
@@ -59,8 +59,11 @@ extension SMFParser.Reader {
             case .track:
                 try tracks.append(_readTrack())
 
-            default:
-                break   // ignore unknown and invalid chunks
+            case let .some(chunkType):
+                diagnostics.append(.unrecognizedChunkSkipped(chunkType))
+
+            case nil:
+                break   // already reported by `_readChunkType`
             }
 
             _skipExtraChunkData()
@@ -86,8 +89,14 @@ extension SMFParser.Reader {
 
     // MARK: Private Instance Methods
 
+    private mutating func _hasMoreChunks() -> Bool {
+        _skipExtraChunkData()
+
+        return currentIndex < data.endIndex
+    }
+
     private mutating func _readByte() throws(SMFParser.Error) -> UInt8 {
-        guard currentIndex < data.count,
+        guard currentIndex < data.endIndex,
               !chunkMode || chunkBytesLeft > 0
         else { throw SMFParser.Error.dataExhaustedPrematurely }
 
@@ -112,12 +121,6 @@ extension SMFParser.Reader {
         return dataBytes
     }
 
-    private mutating func _hasMoreChunks() -> Bool {
-        _skipExtraChunkData()
-
-        return currentIndex < data.count
-    }
-
     // Returns nil for a chunk whose type is not four ASCII characters; RP-001
     // (p.3) says to treat unrecognized chunks as if they weren't there, so
     // such a chunk is skipped rather than ending the parse.
@@ -128,7 +131,7 @@ extension SMFParser.Reader {
 
         chunkBytesLeft = try _readChunkLength()
 
-        let available = UInt(data.count - currentIndex)
+        let available = UInt(data.endIndex - currentIndex)
 
         if chunkBytesLeft > available {
             diagnostics.append(.chunkLengthClamped(declared: chunkBytesLeft,
@@ -329,7 +332,7 @@ extension SMFParser.Reader {
         guard let message = SMFSysExMessage(statusByte: statusByte,
                                             dataBytes: dataBytes,
                                             isContinuation: sysExIsOpen)
-        else { throw SMFParser.Error.invalidSysExMessage(statusByte, dataBytes) }
+        else { throw SMFParser.Error.unknownEventStatus(statusByte) }
 
         runningStatus = 0
         sysExIsOpen = message.isOpenEnded
@@ -414,10 +417,10 @@ extension SMFParser.Reader {
         guard chunkBytesLeft > 0
         else { return }
 
-        let available = data.count - currentIndex
+        let available = data.endIndex - currentIndex
 
         if Int(chunkBytesLeft) > available {
-            currentIndex = data.count
+            currentIndex = data.endIndex
         } else {
             currentIndex += Int(chunkBytesLeft)
         }

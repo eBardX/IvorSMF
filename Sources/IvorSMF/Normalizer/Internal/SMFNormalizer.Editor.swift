@@ -250,6 +250,16 @@ extension SMFNormalizer.Editor {
 
         for idx in editedEvents.indices {
             switch editedEvents[idx] {
+            case .meta:
+                break
+
+            case .midi:
+                if let open = openIndex {
+                    editedEvents[open] = Self._terminate(editedEvents[open])
+                    openIndex = nil
+                    terminated = true
+                }
+
             case let .sysEx(eventTime, .continuation(dataBytes)) where openIndex == nil:
                 editedEvents[idx] = .sysEx(eventTime, .escape(dataBytes))
                 converted = true
@@ -262,16 +272,6 @@ extension SMFNormalizer.Editor {
                 }
 
                 openIndex = message.isOpenEnded ? idx : nil
-
-            case .midi:
-                if let open = openIndex {
-                    editedEvents[open] = Self._terminate(editedEvents[open])
-                    openIndex = nil
-                    terminated = true
-                }
-
-            case .meta:
-                break
             }
         }
 

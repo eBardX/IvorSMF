@@ -47,58 +47,6 @@ extension SMFParserReaderTests {
     }
 
     @Test
-    func readSequence_multiPacketSysEx_readsContinuations() throws {
-        // The multi-packet example from RP-001 p.7, followed by an F7 event
-        // after the message is complete, which must be read as an escape.
-        let content: [UInt8] = [0x00,
-                                0xf0,
-                                0x03,
-                                0x43,
-                                0x12,
-                                0x00,
-                                0x81,
-                                0x48,
-                                0xf7,
-                                0x06,
-                                0x43,
-                                0x12,
-                                0x00,
-                                0x43,
-                                0x12,
-                                0x00,
-                                0x64,
-                                0xf7,
-                                0x04,
-                                0x43,
-                                0x12,
-                                0x00,
-                                0xf7,
-                                0x00,
-                                0xf7,
-                                0x01,
-                                0xf8,
-                                0x00,
-                                0xff,
-                                0x2f,
-                                0x00]
-        var bytes = makeHeaderBytes(format: 0x0000, ntrks: 0x0001, division: 0x01e0)
-
-        bytes += makeTrackBytes(content)
-
-        var reader = SMFParser.Reader(data: Data(bytes))
-        let (sequence, diagnostics) = try reader.readSequence()
-        let t200 = SMFEventTime(uintValue: 200)!                    // swiftlint:disable:this force_unwrapping
-        let t300 = SMFEventTime(uintValue: 300)!                    // swiftlint:disable:this force_unwrapping
-
-        #expect(diagnostics.isEmpty)
-        #expect(sequence.tracks[0].events == [.sysEx(.zero, .systemExclusive([0x43, 0x12, 0x00])),
-                                              .sysEx(t200, .continuation([0x43, 0x12, 0x00, 0x43, 0x12, 0x00])),
-                                              .sysEx(t300, .continuation([0x43, 0x12, 0x00, 0xf7])),
-                                              .sysEx(t300, .escape([0xf8])),
-                                              .meta(t300, .endOfTrack)])
-    }
-
-    @Test
     func readSequence_metaEventLengthClamped_diagnostic() throws {
         // FF 51 04 07 A1 20 FF — a tempo meta-event declaring 4 data bytes
         // (one more than the 3 the type defines). RP-001 (p.7) requires it
@@ -156,6 +104,58 @@ extension SMFParserReaderTests {
 
             _ = try reader.readSequence()
         }
+    }
+
+    @Test
+    func readSequence_multiPacketSysEx_readsContinuations() throws {
+        // The multi-packet example from RP-001 p.7, followed by an F7 event
+        // after the message is complete, which must be read as an escape.
+        let content: [UInt8] = [0x00,
+                                0xf0,
+                                0x03,
+                                0x43,
+                                0x12,
+                                0x00,
+                                0x81,
+                                0x48,
+                                0xf7,
+                                0x06,
+                                0x43,
+                                0x12,
+                                0x00,
+                                0x43,
+                                0x12,
+                                0x00,
+                                0x64,
+                                0xf7,
+                                0x04,
+                                0x43,
+                                0x12,
+                                0x00,
+                                0xf7,
+                                0x00,
+                                0xf7,
+                                0x01,
+                                0xf8,
+                                0x00,
+                                0xff,
+                                0x2f,
+                                0x00]
+        var bytes = makeHeaderBytes(format: 0x0000, ntrks: 0x0001, division: 0x01e0)
+
+        bytes += makeTrackBytes(content)
+
+        var reader = SMFParser.Reader(data: Data(bytes))
+        let (sequence, diagnostics) = try reader.readSequence()
+        let t200 = SMFEventTime(uintValue: 200)!                    // swiftlint:disable:this force_unwrapping
+        let t300 = SMFEventTime(uintValue: 300)!                    // swiftlint:disable:this force_unwrapping
+
+        #expect(diagnostics.isEmpty)
+        #expect(sequence.tracks[0].events == [.sysEx(.zero, .systemExclusive([0x43, 0x12, 0x00])),
+                                              .sysEx(t200, .continuation([0x43, 0x12, 0x00, 0x43, 0x12, 0x00])),
+                                              .sysEx(t300, .continuation([0x43, 0x12, 0x00, 0xf7])),
+                                              .sysEx(t300, .escape([0xf8])),
+                                              .meta(t300, .endOfTrack)])
     }
 
     @Test
@@ -263,7 +263,7 @@ extension SMFParserReaderTests {
     }
 
     @Test
-    func readSequence_unknownChunkType_ignored() throws {
+    func readSequence_unknownChunkType_isSkippedAndReported() throws {
         var bytes = makeHeaderBytes(format: 0x0000, ntrks: 0x0001, division: 0x01e0)
 
         // An unrecognized "XTRA" chunk between the header and the track
@@ -275,13 +275,7 @@ extension SMFParserReaderTests {
         let (sequence, diagnostics) = try reader.readSequence()
 
         #expect(sequence.tracks.count == 1)
-        #expect(!diagnostics.contains {
-            if case .trackCountMismatch = $0 {
-                return true
-            }
-
-            return false
-        })
+        #expect(try diagnostics == [.unrecognizedChunkSkipped(#require(SMFChunkType(stringValue: "XTRA")))])
     }
 
     @Test

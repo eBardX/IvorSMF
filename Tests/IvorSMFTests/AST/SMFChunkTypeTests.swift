@@ -1,7 +1,9 @@
 // © 2025–2026 John Gary Pusey (see LICENSE.md)
 
+import Foundation
 @testable import IvorSMF
 import Testing
+import XestiTools
 
 struct SMFChunkTypeTests {
 }
@@ -10,8 +12,82 @@ struct SMFChunkTypeTests {
 
 extension SMFChunkTypeTests {
     @Test
+    func codable() throws {
+        let original: SMFChunkType = "MTrk"
+        let data = try JSONEncoder().encode(original)
+        let decoded = try JSONDecoder().decode(SMFChunkType.self,
+                                               from: data)
+
+        #expect(decoded == original)
+    }
+
+    @Test
+    func codable_decodeFromRawValue() throws {
+        let data = Data("\"MTrk\"".utf8)
+        let decoded = try JSONDecoder().decode(SMFChunkType.self,
+                                               from: data)
+
+        #expect(decoded.stringValue == "MTrk")
+    }
+
+    @Test
+    func codable_decodeInvalidValueThrows() {
+        let data = Data("\"MT\"".utf8)
+
+        #expect(throws: DecodingError.self) {
+            try JSONDecoder().decode(SMFChunkType.self,
+                                     from: data)
+        }
+    }
+
+    @Test
+    func comparable() {
+        let low: SMFChunkType = "MThd"
+        let low2: SMFChunkType = "MThd"
+        let high: SMFChunkType = "MTrk"
+
+        #expect(low < high)
+        #expect(!(high < low))
+        #expect(!(low < low2))
+    }
+
+    @Test
+    func description() {
+        let value: SMFChunkType = "MTrk"
+
+        #expect(value.description == "MTrk")
+    }
+
+    @Test
+    func equality() {
+        let value1 = SMFChunkType(stringValue: "MTrk")
+        let value2 = SMFChunkType(stringValue: "MTrk")
+
+        #expect(value1 == value2)
+    }
+
+    @Test
+    func hashable() {
+        let set: Set<SMFChunkType> = ["MThd", "MThd", "MTrk"]
+
+        #expect(set.count == 2)
+    }
+
+    @Test
     func header() {
         #expect(SMFChunkType.header.stringValue == "MThd")
+    }
+
+    @Test
+    func inequality() {
+        #expect(SMFChunkType(stringValue: "MThd") != SMFChunkType(stringValue: "MTrk"))
+    }
+
+    @Test
+    func init_stringLiteral() {
+        let value: SMFChunkType = "MTrk"
+
+        #expect(value.stringValue == "MTrk")
     }
 
     @Test

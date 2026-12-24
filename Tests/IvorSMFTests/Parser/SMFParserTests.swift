@@ -246,18 +246,6 @@ extension SMFParserTests {
     }
 
     @Test
-    func parse_invalidHeaderChunkType_throws() {
-        // A first chunk whose id is not ASCII cannot be the header chunk.
-        var bytes = makeHeaderBytes(format: 0x0000, ntrks: 0x0001, division: 0x01e0)
-
-        bytes[0] = 0x80
-
-        #expect(throws: SMFParser.Error.missingHeaderChunk) {
-            try SMFParser().parse(Data(bytes))
-        }
-    }
-
-    @Test
     func parse_invalidDivision_throws() {
         // Division byte 0 (0xe0) has its high bit set (SMPTE format) but
         // does not match any valid SMPTE frame rate byte.
@@ -313,18 +301,15 @@ extension SMFParserTests {
     }
 
     @Test
-    func parse_unknownFormat_readsAsFormat1() throws {
-        // Format value 3 is not defined; RP-001 lets a reader read the tracks
-        // as format 1 anyway.
-        var bytes = makeHeaderBytes(format: 0x0003, ntrks: 0x0001, division: 0x01e0)
+    func parse_invalidHeaderChunkType_throws() {
+        // A first chunk whose id is not ASCII cannot be the header chunk.
+        var bytes = makeHeaderBytes(format: 0x0000, ntrks: 0x0001, division: 0x01e0)
 
-        bytes += makeTrackBytes([0x00, 0xff, 0x2f, 0x00])
+        bytes[0] = 0x80
 
-        let (sequence, diagnostics) = try SMFParser().parse(Data(bytes))
-
-        #expect(sequence.format == .format1)
-        #expect(sequence.tracks.count == 1)
-        #expect(diagnostics == [.unknownFormatReadAsFormat1(3)])
+        #expect(throws: SMFParser.Error.missingHeaderChunk) {
+            try SMFParser().parse(Data(bytes))
+        }
     }
 
     @Test
@@ -528,6 +513,33 @@ extension SMFParserTests {
     }
 
     @Test
+    func parse_slicedData() throws {
+        let data = makeFormat0Data()
+        let padding = Data(repeating: 0xff, count: 8)
+        let slice = (padding + data + padding).dropFirst(8).dropLast(8)
+
+        #expect(slice.startIndex == 8)
+
+        let (expected, _) = try SMFParser().parse(data)
+        let (sequence, diagnostics) = try SMFParser().parse(slice)
+
+        #expect(sequence == expected)
+        #expect(diagnostics.isEmpty)
+    }
+
+    @Test
+    func parse_slicedData_chunkLengthClamped() throws {
+        let bytes = makeHeaderBytes(format: 0, ntrks: 1, division: 0x01e0)
+            + [0x4d, 0x54, 0x72, 0x6b, 0x00, 0x00, 0x00, 0x14]
+            + [0x00, 0xff, 0x2f, 0x00]
+        let slice = Data([0xff, 0xff] + bytes + [0xff, 0xff]).dropFirst(2).dropLast(2)
+        let (sequence, diagnostics) = try SMFParser().parse(slice)
+
+        #expect(sequence.tracks.map(\.events) == [[.meta(.zero, .endOfTrack)]])
+        #expect(diagnostics == [.chunkLengthClamped(declared: 20, available: 4)])
+    }
+
+    @Test
     func parse_smpteOffset_roundTrip() throws {
         // FF 54 05: fps24 (bits 00), hour=1 → byte0 = 0x01; min=sec=frame=frac=0
         let content: [UInt8] = [0x00,
@@ -727,6 +739,21 @@ extension SMFParserTests {
         #expect(throws: SMFParser.Error.unknownEventStatus(0xf1)) {
             try SMFParser().parse(Data(bytes))
         }
+    }
+
+    @Test
+    func parse_unknownFormat_readsAsFormat1() throws {
+        // Format value 3 is not defined; RP-001 lets a reader read the tracks
+        // as format 1 anyway.
+        var bytes = makeHeaderBytes(format: 0x0003, ntrks: 0x0001, division: 0x01e0)
+
+        bytes += makeTrackBytes([0x00, 0xff, 0x2f, 0x00])
+
+        let (sequence, diagnostics) = try SMFParser().parse(Data(bytes))
+
+        #expect(sequence.format == .format1)
+        #expect(sequence.tracks.count == 1)
+        #expect(diagnostics == [.unknownFormatReadAsFormat1(3)])
     }
 
     @Test

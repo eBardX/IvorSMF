@@ -91,6 +91,13 @@ extension SMFParserDiagnosticTests {
     }
 
     @Test
+    func message_unrecognizedChunkSkipped() throws {
+        let diagnostic = try SMFParser.Diagnostic.unrecognizedChunkSkipped(#require(SMFChunkType(stringValue: "XFIH")))
+
+        #expect(diagnostic.message.contains("‘XFIH’"))
+    }
+
+    @Test
     func message_variableLengthQuantityClamped() {
         #expect(!SMFParser.Diagnostic.variableLengthQuantityClamped.message.isEmpty)
     }

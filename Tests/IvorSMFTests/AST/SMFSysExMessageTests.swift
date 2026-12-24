@@ -109,6 +109,13 @@ extension SMFSysExMessageTests {
     }
 
     @Test
+    func isContinuation() {
+        #expect(SMFSysExMessage.continuation([0xf7]).isContinuation)
+        #expect(!SMFSysExMessage.escape([0xf7]).isContinuation)
+        #expect(!SMFSysExMessage.systemExclusive([0xf7]).isContinuation)
+    }
+
+    @Test
     func isOpenEnded() {
         #expect(SMFSysExMessage.systemExclusive([0x43]).isOpenEnded)
         #expect(!SMFSysExMessage.systemExclusive([0x43, 0xf7]).isOpenEnded)

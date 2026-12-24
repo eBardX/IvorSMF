@@ -6,7 +6,7 @@ public struct SMFValidator {
 
     // MARK: Public Initializers
 
-    /// Creates a new SMF validator.
+    /// Creates a new `SMFValidator` instance.
     public init() {
     }
 }

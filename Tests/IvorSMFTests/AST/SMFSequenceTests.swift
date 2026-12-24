@@ -45,6 +45,15 @@ extension SMFSequenceTests {
     }
 
     @Test
+    func hashable() {
+        let seq1 = makeSequence(tracks: [])
+        let seq2 = makeSequence(format: .format1, tracks: [])
+        let set: Set<SMFSequence> = [seq1, seq1, seq2]
+
+        #expect(set.count == 2)
+    }
+
+    @Test
     func inequality_differentDivision() {
         let t0 = SMFEventTime(uintValue: 0)!                        // swiftlint:disable:this force_unwrapping
         let track = SMFTrack(events: [.meta(t0, .endOfTrack)])

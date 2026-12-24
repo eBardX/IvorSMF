@@ -1,9 +1,12 @@
 // © 2025–2026 John Gary Pusey (see LICENSE.md)
 
+// swiftlint:disable file_length
+
 import IvorMIDI
 @testable import IvorSMF
 import IvorSMPTE
 import Testing
+import XestiTools
 
 struct SMFMetaMessageTests {
 }
@@ -61,6 +64,18 @@ extension SMFMetaMessageTests {
     }
 
     @Test
+    func dataBytes_smpteOffset_unsupportedFrameRate_isNil() throws {
+        let offset = try #require(SMPTETime(frameRate: .fps2997,
+                                            hour: 1,
+                                            minute: 0,
+                                            second: 0,
+                                            frame: 0,
+                                            subframe: 0))
+
+        #expect(SMFMetaMessage.smpteOffset(offset).dataBytes == nil)
+    }
+
+    @Test
     func dataBytes_tempo() {
         let msg = SMFMetaMessage(statusByte: 0xff, typeByte: 0x51, dataBytes: [0x07, 0xa1, 0x20])
 
@@ -72,6 +87,11 @@ extension SMFMetaMessageTests {
         let msg = SMFMetaMessage(statusByte: 0xff, typeByte: 0x01, dataBytes: Array("hi".utf8))
 
         #expect(msg?.dataBytes == Array("hi".utf8))
+    }
+
+    @Test
+    func dataBytes_text_unencodable_isNil() {
+        #expect(SMFMetaMessage.text("\u{1F3B5}").dataBytes == nil)
     }
 
     @Test
@@ -595,3 +615,5 @@ extension SMFMetaMessageTests {
         #expect(SMFMetaMessage.unknown(0x42, []).typeByte == 0x42)
     }
 }
+
+// swiftlint:enable file_length

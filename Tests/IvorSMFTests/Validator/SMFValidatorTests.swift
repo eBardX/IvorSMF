@@ -2,6 +2,7 @@
 
 import IvorMIDI
 @testable import IvorSMF
+import IvorSMPTE
 import Testing
 
 struct SMFValidatorTests {
@@ -175,6 +176,22 @@ extension SMFValidatorTests {
 
         #expect(issues.isEmpty)
         #expect(validated.isValidated == true)
+    }
+
+    @Test
+    func validate_unencodableSMPTEOffset() throws {
+        let offset = try #require(SMPTETime(frameRate: .fps2997,
+                                            hour: 1,
+                                            minute: 0,
+                                            second: 0,
+                                            frame: 0,
+                                            subframe: 0))
+        let sequence = makeSequence(tracks: [SMFTrack(events: [.meta(.zero, .smpteOffset(offset))])])
+        let (normalized, _) = SMFNormalizer().normalize(sequence)
+        let (result, issues) = try SMFValidator().validate(normalized)
+
+        #expect(issues == [.unencodableSMPTEOffset(trackIndex: 0)])
+        #expect(!result.isValidated)
     }
 
     @Test

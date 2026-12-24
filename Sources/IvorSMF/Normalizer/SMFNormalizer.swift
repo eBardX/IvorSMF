@@ -5,7 +5,7 @@ public struct SMFNormalizer {
 
     // MARK: Public Initializers
 
-    /// Creates a new SMF normalizer.
+    /// Creates a new `SMFNormalizer` instance.
     public init() {
     }
 }
@@ -27,20 +27,28 @@ extension SMFNormalizer {
     /// meta-event, as the final event, at a tick greater than or equal to
     /// every other event in the track. Each track is mechanically and
     /// data-preservingly brought into this form: all End-of-Track events are
-    /// removed, then a single End-of-Track is appended at the maximum
-    /// remaining event tick (or tick zero if the track is otherwise empty).
-    /// No musical events are ever dropped.
+    /// removed, then a single End-of-Track is appended at the latest tick of
+    /// any event in the track, including the removed End-of-Track events (or
+    /// tick zero if the track has no events). No musical events are ever
+    /// dropped.
     ///
     /// Canonical form also requires a format-0 sequence to have exactly one
     /// track. A format-0 sequence with more than one track is reinterpreted
     /// as format 1, which has no such restriction.
     ///
-    /// Canonical form also requires that, within a track, a sequence-number
-    /// meta-event appear at time zero, and that, in a format-1 sequence with
-    /// more than one track, tempo and time-signature meta-events appear only
-    /// in the first track. A misplaced sequence-number event has its time
-    /// reset to zero; a misplaced tempo or time-signature event is moved to
-    /// track 0 at its original tick.
+    /// Canonical form also requires that, within a track, sequence-number,
+    /// sequence/track-name, SMPTE-offset, and device-name meta-events appear at
+    /// time zero, ahead of any transmittable event, and that, in a format-1
+    /// sequence with more than one track, tempo, time-signature, SMPTE-offset,
+    /// and sequence-number meta-events appear only in the first track. Events
+    /// in the wrong track are moved to track 0 at their original tick; events
+    /// that belong at the start of their track are then moved there.
+    ///
+    /// Canonical form also requires every system exclusive message to end with
+    /// 0xF7, with no transmittable event between the packets of a multi-packet
+    /// message. An unterminated message has 0xF7 appended to its final packet;
+    /// a continuation packet with no message to continue is converted to an
+    /// escape.
     ///
     /// This clears every ``SMFValidator/Issue`` case that has a mechanical
     /// fix, so a normalized sequence has no validation issues arising from
